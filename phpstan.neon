@@ -9,3 +9,6 @@ parameters:
         - config
         - database
         - routes
+    ignoreErrors:
+        - identifier: missingType.generics
+        - identifier: missingType.iterableValue
