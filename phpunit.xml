@@ -30,5 +30,6 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="FANSAPI_KEY" value="test-key"/>
+        <env name="FANSAPI_ENABLED" value="true"/>
     </php>
 </phpunit>

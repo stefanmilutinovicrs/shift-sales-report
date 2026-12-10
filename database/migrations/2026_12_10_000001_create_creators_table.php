@@ -14,6 +14,7 @@ return new class extends Migration
             $table->id();
             $table->string('external_id')->unique();
             $table->string('name');
+            $table->boolean('is_connected')->default(true);
             $table->timestampsTz();
         });
     }

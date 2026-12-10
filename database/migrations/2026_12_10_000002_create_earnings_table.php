@@ -22,7 +22,6 @@ return new class extends Migration
             $table->char('currency', 3);
             $table->string('status')->nullable();
             $table->timestampTz('occurred_at');
-            $table->timestampTz('charged_back_at')->nullable();
             $table->unsignedTinyInteger('shift');
             $table->date('shift_date');
             $table->timestampsTz();

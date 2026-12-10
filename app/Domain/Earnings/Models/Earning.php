@@ -22,24 +22,19 @@ class Earning extends Model
         'currency',
         'status',
         'occurred_at',
-        'charged_back_at',
         'shift',
         'shift_date',
+    ];
+
+    protected $casts = [
+        'type' => EarningType::class,
+        'shift' => Shift::class,
+        'shift_date' => 'immutable_date',
+        'occurred_at' => 'immutable_datetime',
     ];
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(Creator::class);
-    }
-
-    protected function casts(): array
-    {
-        return [
-            'type' => EarningType::class,
-            'shift' => Shift::class,
-            'shift_date' => 'immutable_date',
-            'occurred_at' => 'immutable_datetime',
-            'charged_back_at' => 'immutable_datetime',
-        ];
     }
 }
