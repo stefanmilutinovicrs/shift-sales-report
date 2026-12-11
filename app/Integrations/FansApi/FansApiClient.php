@@ -52,10 +52,11 @@ final class FansApiClient
         ], fn (mixed $value): bool => $value !== null))));
     }
 
-    public function chargebacks(string $accountId, CarbonImmutable $since, int $offset = 0): array
+    public function chargebacks(string $accountId, CarbonImmutable $since, CarbonImmutable $until, int $offset = 0): array
     {
         $response = new Payload($this->get("{$accountId}/chargebacks", [
             'start_date' => $since->utc()->toDateTimeString(),
+            'end_date' => $until->utc()->toDateTimeString(),
             'limit' => self::CHARGEBACKS_PAGE_SIZE,
             'offset' => $offset,
         ]));

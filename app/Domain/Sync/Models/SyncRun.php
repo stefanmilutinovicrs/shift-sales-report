@@ -17,6 +17,7 @@ class SyncRun extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'sync_id',
         'creator_id',
         'kind',
         'status',

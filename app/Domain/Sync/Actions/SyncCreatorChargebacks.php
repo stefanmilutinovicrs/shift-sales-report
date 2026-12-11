@@ -12,6 +12,7 @@ use App\Domain\Sync\Models\SyncState;
 use App\Domain\Sync\SyncRunTracker;
 use App\Domain\Sync\SyncWindow;
 use App\Integrations\FansApi\FansApiClient;
+use Carbon\CarbonImmutable;
 
 final readonly class SyncCreatorChargebacks
 {
@@ -25,10 +26,14 @@ final readonly class SyncCreatorChargebacks
     public function handle(Creator $creator): void
     {
         $this->tracker->track(SyncKind::Chargebacks, $creator, function (SyncRun $run) use ($creator): void {
+            $since = $this->window->historyStart();
+            $until = CarbonImmutable::now();
+
             for ($page = 0; $page < config()->integer('fansapi.max_pages_per_run'); $page++) {
                 $chargebacks = $this->api->chargebacks(
                     $creator->external_id,
-                    $this->window->historyStart(),
+                    $since,
+                    $until,
                     $page * FansApiClient::CHARGEBACKS_PAGE_SIZE,
                 );
 

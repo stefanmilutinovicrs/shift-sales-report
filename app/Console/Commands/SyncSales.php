@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Earnings\Models\Creator;
 use App\Domain\Sync\Actions\DispatchCreatorSyncs;
+use App\Domain\Sync\CurrentSync;
 use App\Domain\Sync\Jobs\SyncCreatorsJob;
 use App\Integrations\FansApi\DailyRequestBudget;
 use Illuminate\Console\Command;
@@ -19,6 +20,7 @@ class SyncSales extends Command
 
     public function handle(
         DispatchCreatorSyncs $dispatchCreatorSyncs,
+        CurrentSync $currentSync,
         DailyRequestBudget $dailyBudget,
     ): int {
         if (! config()->boolean('fansapi.enabled')) {
@@ -34,6 +36,8 @@ class SyncSales extends Command
 
             return self::SUCCESS;
         }
+
+        $currentSync->start();
 
         $creators = Creator::connected()->get();
         $dispatchCreatorSyncs->handle(...$creators);

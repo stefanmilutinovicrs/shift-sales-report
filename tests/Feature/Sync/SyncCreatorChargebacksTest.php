@@ -56,6 +56,17 @@ it('reads past a full page', function () {
         ->and(Http::recorded()->last()[0]->data()['offset'])->toBe(100);
 });
 
+it('asks for a closed date range, which the API requires', function () {
+    Http::fake(['*' => Http::response(FansApiFake::chargebacks([]))]);
+
+    ($this->sync)();
+
+    expect(Http::recorded()->sole()[0]->data())->toMatchArray([
+        'start_date' => '2026-11-10 05:00:00',
+        'end_date' => '2026-12-10 15:00:00',
+    ]);
+});
+
 it('stays due after a failure', function () {
     Http::fake(['*' => Http::response([], 500)]);
 

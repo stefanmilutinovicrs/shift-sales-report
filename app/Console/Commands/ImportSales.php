@@ -10,6 +10,7 @@ use App\Domain\Earnings\Models\Earning;
 use App\Domain\Sync\Actions\SyncCreatorChargebacks;
 use App\Domain\Sync\Actions\SyncCreatorEarnings;
 use App\Domain\Sync\Actions\SyncCreators;
+use App\Domain\Sync\CurrentSync;
 use App\Integrations\FansApi\Exceptions\PermanentFailure;
 use App\Integrations\FansApi\Exceptions\RequestLimitReached;
 use App\Integrations\FansApi\Exceptions\TemporaryFailure;
@@ -31,6 +32,7 @@ class ImportSales extends Command
         SyncCreators $syncCreators,
         SyncCreatorEarnings $syncEarnings,
         SyncCreatorChargebacks $syncChargebacks,
+        CurrentSync $currentSync,
     ): int {
         $maxRequests = (int) $this->option('max-requests');
 
@@ -47,6 +49,7 @@ class ImportSales extends Command
         }
 
         config(['fansapi.enabled' => true, 'fansapi.record_responses' => true]);
+        $currentSync->start();
         $api->limitRequests($maxRequests);
 
         try {

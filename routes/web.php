@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'dashboard')->name('dashboard');
+Route::get('/', DashboardController::class)->name('dashboard');

@@ -16,11 +16,15 @@ use Throwable;
 
 final readonly class SyncRunTracker
 {
-    public function __construct(private FansApiClient $api) {}
+    public function __construct(
+        private FansApiClient $api,
+        private CurrentSync $currentSync,
+    ) {}
 
     public function track(SyncKind $kind, ?Creator $creator, Closure $sync): void
     {
         $run = SyncRun::create([
+            'sync_id' => $this->currentSync->id(),
             'creator_id' => $creator?->id,
             'kind' => $kind,
             'status' => SyncRunStatus::Running,

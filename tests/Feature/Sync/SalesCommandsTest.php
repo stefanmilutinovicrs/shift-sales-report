@@ -101,6 +101,22 @@ it('syncs a new creator right after discovering them', function () {
     Http::assertSentCount(3);
 });
 
+it('groups all runs of one sync, including the queued ones', function () {
+    CreatorFactory::new()->count(2)->create();
+    Http::fake([
+        '*/transactions*' => Http::response(FansApiFake::transactions([])),
+        '*/chargebacks*' => Http::response(FansApiFake::chargebacks([])),
+    ]);
+
+    $this->artisan('sales:sync')->assertSuccessful();
+
+    $syncIds = SyncRun::pluck('sync_id');
+
+    expect($syncIds)->toHaveCount(4)
+        ->and($syncIds->unique())->toHaveCount(1)
+        ->and($syncIds->first())->not->toBeNull();
+});
+
 it('imports nothing without confirmation', function () {
     Http::fake();
 
