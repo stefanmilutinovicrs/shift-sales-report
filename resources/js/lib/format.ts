@@ -22,6 +22,22 @@ const pluralize = (value: number, noun: string) => `${count.format(value)} ${nou
 export const formatSales = (sales: number) => pluralize(sales, 'sale');
 export const formatOtherCurrencySales = (sales: number) =>
     `${formatSales(sales)} in ${sales === 1 ? 'another currency' : 'other currencies'} excluded`;
+export function formatAgo(time: string, now: number) {
+    const minutes = Math.max(0, Math.floor((now - new Date(time).getTime()) / 60_000));
+
+    if (minutes < 1) {
+        return 'just now';
+    }
+
+    if (minutes < 60) {
+        return `${minutes} min ago`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+
+    return hours < 24 ? `${hours} h ago` : `${pluralize(Math.floor(hours / 24), 'day')} ago`;
+}
+
 export const formatUsage = ({ requests, credits }: ApiUsage) =>
     `${pluralize(requests, 'API request')}, ${pluralize(credits, 'credit')}`;
 

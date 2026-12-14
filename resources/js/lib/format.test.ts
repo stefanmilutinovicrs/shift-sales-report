@@ -1,4 +1,4 @@
-import { formatCents, formatChargebackSummary, formatDay, formatDeduction, formatOtherCurrencySales, formatSales, formatTime, formatUsage } from '@/lib/format';
+import { formatAgo, formatCents, formatChargebackSummary, formatDay, formatDeduction, formatOtherCurrencySales, formatSales, formatTime, formatUsage } from '@/lib/format';
 import { describe, expect, it } from 'vitest';
 
 describe('format', () => {
@@ -39,5 +39,15 @@ describe('format', () => {
         expect(formatChargebackSummary(summary, 'net')).toBe(
             '3 chargebacks in this period. 1 deducted ($8.00). 1 belongs to a sale made before the period and is not deducted ($4.00). 1 has no matching sale and is not deducted ($2.40).',
         );
+    });
+
+    it('says how long ago something happened', () => {
+        const now = new Date('2026-12-11T17:00:00Z').getTime();
+
+        expect(formatAgo('2026-12-11T16:59:30Z', now)).toBe('just now');
+        expect(formatAgo('2026-12-11T16:47:00Z', now)).toBe('13 min ago');
+        expect(formatAgo('2026-12-11T14:00:00Z', now)).toBe('3 h ago');
+        expect(formatAgo('2026-12-10T16:00:00Z', now)).toBe('1 day ago');
+        expect(formatAgo('2026-12-08T16:00:00Z', now)).toBe('3 days ago');
     });
 });

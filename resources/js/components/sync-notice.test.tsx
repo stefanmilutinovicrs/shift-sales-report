@@ -1,7 +1,7 @@
 import { SyncNotice } from '@/components/sync-notice';
 import { sync } from '@/test/report';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('SyncNotice', () => {
     it('shows how many models are up to date', () => {
@@ -26,5 +26,33 @@ describe('SyncNotice', () => {
         rerender(<SyncNotice sync={sync({ connectedCreators: 96, modelListFailed: true })} />);
 
         expect(screen.getByText('The list of models could not be refreshed')).toBeInTheDocument();
+    });
+
+    it('says the models were not synced yet instead of 0 of 0', () => {
+        render(<SyncNotice sync={sync()} />);
+
+        expect(screen.getByRole('status')).toHaveTextContent('Not synced yet');
+        expect(screen.queryByText(/of 0/)).not.toBeInTheDocument();
+    });
+
+    it('says the models were not synced yet while every one is still waiting', () => {
+        render(<SyncNotice sync={sync({ connectedCreators: 2, pendingCreatorIds: [1, 2] })} />);
+
+        expect(screen.getByRole('status')).toHaveTextContent('Not synced yet');
+        expect(screen.queryByText('Totals are incomplete')).not.toBeInTheDocument();
+    });
+
+    it('says how long ago every model was synced and keeps counting', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-12-11T17:12:00Z'));
+
+        render(<SyncNotice sync={sync({ connectedCreators: 96, lastSyncedAt: '2026-12-11T17:00:00Z' })} />);
+
+        expect(screen.getByText('Last synced 12 min ago')).toBeInTheDocument();
+
+        act(() => vi.advanceTimersByTime(60_000));
+
+        expect(screen.getByText('Last synced 13 min ago')).toBeInTheDocument();
+        vi.useRealTimers();
     });
 });

@@ -5,22 +5,22 @@ import { ShiftCard } from '@/components/shift-card';
 import { SyncNotice } from '@/components/sync-notice';
 import { formatCents, formatDay, formatOtherCurrencySales, formatSales, formatTime, formatUsage } from '@/lib/format';
 import type { ChargebackPage, Measure, ShiftReport, SyncStatus } from '@/types/report';
-import { Head, usePoll } from '@inertiajs/react';
+import { useReportVersion } from '@/hooks/use-report-version';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-
-const REFRESH_INTERVAL_MS = 60_000;
 
 interface Props {
     report: ShiftReport;
     chargebacks: ChargebackPage;
     sync: SyncStatus;
+    version: string;
 }
 
-export default function Dashboard({ report, chargebacks, sync }: Props) {
+export default function Dashboard({ report, chargebacks, sync, version }: Props) {
     const [measure, setMeasure] = useState<Measure>('net');
     const bestShift = report.shifts.find((sales) => sales.shift === report.bestShift[measure]);
 
-    usePoll(REFRESH_INTERVAL_MS, { only: ['report', 'chargebacks', 'sync'] });
+    useReportVersion(version);
 
     return (
         <>

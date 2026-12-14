@@ -1,12 +1,13 @@
 import Dashboard from '@/pages/dashboard';
 import { report, shift, sync, totals } from '@/test/report';
 import type { ChargebackPage } from '@/types/report';
-import { usePoll } from '@inertiajs/react';
+import { useReportVersion } from '@/hooks/use-report-version';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@inertiajs/react', () => ({ Head: () => null, usePoll: vi.fn(), router: { get: vi.fn() } }));
+vi.mock('@inertiajs/react', () => ({ Head: () => null, router: { get: vi.fn(), reload: vi.fn() } }));
+vi.mock('@/hooks/use-report-version', () => ({ useReportVersion: vi.fn() }));
 
 const chargebacks: ChargebackPage = {
     lines: [],
@@ -34,7 +35,7 @@ const bestShift = () => besideHeading('Most profitable shift');
 
 describe('Dashboard', () => {
     it('shows the totals and the most profitable shift after chargebacks, net by default', () => {
-        render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} />);
+        render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} version="v1" />);
 
         expect(total()).toHaveTextContent('$130.00');
         expect(bestShift()).toHaveTextContent('Shift 2');
@@ -42,7 +43,7 @@ describe('Dashboard', () => {
     });
 
     it('switches every amount to gross', async () => {
-        render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} />);
+        render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} version="v1" />);
 
         await userEvent.click(screen.getByRole('button', { name: 'Gross' }));
 
@@ -52,26 +53,26 @@ describe('Dashboard', () => {
     });
 
     it('says how many sales in other currencies were left out of the totals', () => {
-        const { rerender } = render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} />);
+        const { rerender } = render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} version="v1" />);
 
         expect(screen.queryByText(/other currenc|another currency/)).not.toBeInTheDocument();
 
-        rerender(<Dashboard report={{ ...shiftReport, otherCurrencySales: 4 }} chargebacks={chargebacks} sync={sync()} />);
+        rerender(<Dashboard report={{ ...shiftReport, otherCurrencySales: 4 }} chargebacks={chargebacks} sync={sync()} version="v1" />);
 
         expect(total()?.parentElement).toHaveTextContent('4 sales in other currencies excluded');
     });
 
     it('has no best shift before the first sale', () => {
-        render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} />);
+        render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} version="v1" />);
 
         expect(bestShift()).toHaveTextContent('–');
         expect(screen.getByText('No sales yet')).toBeInTheDocument();
     });
 
-    it('reloads the report, chargebacks and sync status every minute', () => {
-        render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} />);
+    it('watches the report version it was rendered with', () => {
+        render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} version="v1" />);
 
-        expect(usePoll).toHaveBeenCalledWith(60_000, { only: ['report', 'chargebacks', 'sync'] });
+        expect(useReportVersion).toHaveBeenCalledWith('v1');
     });
 
     it('shows what the last sync cost', () => {
@@ -80,6 +81,7 @@ describe('Dashboard', () => {
                 report={report()}
                 chargebacks={chargebacks}
                 sync={sync({ lastSync: { at: '2026-12-11T17:23:50Z', usage: { requests: 41, credits: 41 } } })}
+                version="v1"
             />,
         );
 

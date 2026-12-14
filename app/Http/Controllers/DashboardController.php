@@ -11,6 +11,7 @@ use App\Domain\Reporting\Data\ShiftReport;
 use App\Domain\Reporting\Data\SyncStatus;
 use App\Domain\Reporting\Queries\ChargebacksInPeriod;
 use App\Domain\Reporting\Queries\CurrentSyncStatus;
+use App\Domain\Reporting\Queries\ReportVersion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -25,6 +26,7 @@ final class DashboardController
         BuildShiftReport $buildShiftReport,
         ChargebacksInPeriod $chargebacks,
         CurrentSyncStatus $syncStatus,
+        ReportVersion $reportVersion,
     ): Response {
         $period = ReportPeriod::lastDays(config()->integer('fansapi.history_days'));
 
@@ -36,6 +38,7 @@ final class DashboardController
                 $request->integer('chargeback_page', 1),
             ),
             'sync' => fn (): SyncStatus => $syncStatus->get(),
+            'version' => fn (): string => $reportVersion->current(),
         ]);
     }
 
