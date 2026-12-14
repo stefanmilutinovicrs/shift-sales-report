@@ -88,6 +88,7 @@ Add the same two lines to `.env` and run `docker compose restart horizon`. The s
 | `FANSAPI_KEY` | | Fans API key |
 | `FANSAPI_DAILY_REQUEST_LIMIT` | no limit | Stops all API calls for the rest of the day (New York time) once reached |
 | `FANSAPI_HISTORY_DAYS` | `30` | How far back the report and the first sync go |
+| `FANSAPI_MAX_PAGES_PER_RUN` | `7` | Most pages one job reads; the rest continue in the next run |
 | `FANSAPI_RECORD_RESPONSES` | `false` | Saves every API answer to `storage/app/private/fansapi` for debugging. The files contain fan data, so leave it off |
 
 ### Checks
