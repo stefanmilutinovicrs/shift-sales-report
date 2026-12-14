@@ -92,3 +92,13 @@ it('runs against a dedicated PostgreSQL test database', function () {
     expect(DB::connection()->getDriverName())->toBe('pgsql')
         ->and(DB::connection()->getDatabaseName())->toBe('testing');
 });
+
+it('tells the page how many sales in other currencies were left out', function () {
+    $this->travelTo('2026-12-11 17:00:00');
+    EarningFactory::new()->occurredAt('2026-12-11 15:00:00')->createOne(['currency' => 'EUR']);
+    EarningFactory::new()->occurredAt('2026-12-11 15:00:00')->createOne();
+
+    $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('report.otherCurrencySales', 1)
+        ->where('report.totals.salesCount', 1));
+});

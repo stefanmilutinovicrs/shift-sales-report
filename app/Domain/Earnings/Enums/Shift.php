@@ -10,7 +10,7 @@ enum Shift: int
     case Second = 2;
     case Third = 3;
 
-    private const int FIRST_STARTS_AT = 5;
+    public const int FIRST_STARTS_AT = 5;
 
     private const int SECOND_STARTS_AT = 13;
 

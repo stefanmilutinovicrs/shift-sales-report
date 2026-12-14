@@ -75,6 +75,7 @@ export interface ShiftReport {
     creators: CreatorSales[];
     totals: SalesTotals;
     bestShift: Record<Measure, number | null>;
+    otherCurrencySales: number;
 }
 
 export interface ChargebackPage {

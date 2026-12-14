@@ -12,5 +12,6 @@ final readonly class ShiftReport
         public array $creators,
         public SalesTotals $totals,
         public BestShift $bestShift,
+        public int $otherCurrencySales,
     ) {}
 }

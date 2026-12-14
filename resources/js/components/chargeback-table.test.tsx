@@ -94,6 +94,7 @@ describe('ChargebackTable', () => {
         const rows = screen.getAllByRole('row').slice(1);
 
         expect(rows).toHaveLength(2);
+        expect(rows[0]).not.toHaveTextContent('Reason:');
         expect(rows[1]).toHaveTextContent('Reversed (reported by status, chargeback not received yet)');
         expect(rows[1]).toHaveTextContent('Reason: agent');
         expect(rows[1]?.firstElementChild).toHaveTextContent('–');

@@ -20,6 +20,8 @@ export const formatTime = (time: string) => dateTime.format(new Date(time));
 const pluralize = (value: number, noun: string) => `${count.format(value)} ${noun}${value === 1 ? '' : 's'}`;
 
 export const formatSales = (sales: number) => pluralize(sales, 'sale');
+export const formatOtherCurrencySales = (sales: number) =>
+    `${formatSales(sales)} in ${sales === 1 ? 'another currency' : 'other currencies'} excluded`;
 export const formatUsage = ({ requests, credits }: ApiUsage) =>
     `${pluralize(requests, 'API request')}, ${pluralize(credits, 'credit')}`;
 

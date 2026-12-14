@@ -13,6 +13,8 @@ class Earning extends Model
 {
     public const string REVERSED_STATUS = 'undo';
 
+    public const string REPORT_CURRENCY = 'USD';
+
     protected $fillable = [
         'creator_id',
         'external_id',

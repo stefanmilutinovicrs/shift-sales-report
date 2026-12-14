@@ -80,3 +80,32 @@ it('splits a regular day into three equal shifts', function () {
 
     expect($hoursPerShift)->toBe([3 => 8, 1 => 8, 2 => 8]);
 });
+
+function hoursPerShift(string $fromUtc, string $toUtc): array
+{
+    $hours = [];
+
+    for ($time = CarbonImmutable::parse($fromUtc, 'UTC'); $time->lessThan(CarbonImmutable::parse($toUtc, 'UTC')); $time = $time->addMinutes(30)) {
+        $assignment = (new ShiftResolver)->resolve($time);
+        $key = "{$assignment->date} {$assignment->shift->name}";
+        $hours[$key] = ($hours[$key] ?? 0) + 0.5;
+    }
+
+    return $hours;
+}
+
+it('gives the night shift 7 hours on the 23-hour day in March', function () {
+    expect(hoursPerShift('2026-03-07 10:00:00', '2026-03-08 09:00:00'))->toBe([
+        '2026-03-07 First' => 8.0,
+        '2026-03-07 Second' => 8.0,
+        '2026-03-07 Third' => 7.0,
+    ]);
+});
+
+it('gives the night shift 9 hours on the 25-hour day in November', function () {
+    expect(hoursPerShift('2026-10-31 09:00:00', '2026-11-01 10:00:00'))->toBe([
+        '2026-10-31 First' => 8.0,
+        '2026-10-31 Second' => 8.0,
+        '2026-10-31 Third' => 9.0,
+    ]);
+});

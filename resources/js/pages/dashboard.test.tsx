@@ -51,6 +51,16 @@ describe('Dashboard', () => {
         expect(bestShift()).toHaveTextContent('Shift 1');
     });
 
+    it('says how many sales in other currencies were left out of the totals', () => {
+        const { rerender } = render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} />);
+
+        expect(screen.queryByText(/other currenc|another currency/)).not.toBeInTheDocument();
+
+        rerender(<Dashboard report={{ ...shiftReport, otherCurrencySales: 4 }} chargebacks={chargebacks} sync={sync()} />);
+
+        expect(total()?.parentElement).toHaveTextContent('4 sales in other currencies excluded');
+    });
+
     it('has no best shift before the first sale', () => {
         render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} />);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Reporting\Data;
 
+use App\Domain\Earnings\Enums\Shift;
 use App\Domain\Earnings\Services\ShiftResolver;
 use Carbon\CarbonImmutable;
 
@@ -26,7 +27,7 @@ final readonly class ReportPeriod
 
     public function startsAt(): CarbonImmutable
     {
-        return CarbonImmutable::parse($this->from, ShiftResolver::TIMEZONE)->utc();
+        return CarbonImmutable::parse($this->from, ShiftResolver::TIMEZONE)->setTime(Shift::FIRST_STARTS_AT, 0)->utc();
     }
 
     public function contains(string $shiftDate): bool

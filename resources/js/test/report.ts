@@ -37,6 +37,7 @@ export function report(creators: CreatorSales[] = [], overrides: Partial<ShiftRe
         creators,
         totals: totals(0, 0, 0),
         bestShift: { net: null, gross: null },
+        otherCurrencySales: 0,
         ...overrides,
     };
 }

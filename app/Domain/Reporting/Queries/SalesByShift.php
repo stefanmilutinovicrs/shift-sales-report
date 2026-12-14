@@ -26,6 +26,7 @@ final readonly class SalesByShift
         $rows = Earning::query()
             ->leftJoinSub($this->chargedBackSales->query(), 'charged_back_sales', 'charged_back_sales.earning_id', 'earnings.id')
             ->whereBetween('earnings.shift_date', [$period->from, $period->to])
+            ->where('earnings.currency', Earning::REPORT_CURRENCY)
             ->groupBy('earnings.creator_id', 'earnings.shift', 'earnings.type')
             ->select('earnings.creator_id', 'earnings.shift', 'earnings.type')
             ->selectRaw('count(*) as sales_count')
@@ -38,6 +39,14 @@ final readonly class SalesByShift
             ->map(fn (stdClass $row): SalesGroup => $this->group(new Fluent((array) $row)));
 
         return new SalesGroups(...$rows->all());
+    }
+
+    public function inOtherCurrencies(ReportPeriod $period): int
+    {
+        return Earning::query()
+            ->whereBetween('shift_date', [$period->from, $period->to])
+            ->where('currency', '!=', Earning::REPORT_CURRENCY)
+            ->count();
     }
 
     private function group(Fluent $row): SalesGroup

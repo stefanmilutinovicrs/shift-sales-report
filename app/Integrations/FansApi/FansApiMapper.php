@@ -7,6 +7,7 @@ namespace App\Integrations\FansApi;
 use App\Domain\Earnings\Data\ChargebackData;
 use App\Domain\Earnings\Data\EarningData;
 use App\Domain\Earnings\Enums\EarningType;
+use App\Domain\Earnings\Models\Earning;
 use App\Integrations\FansApi\Data\AccountData;
 use App\Integrations\FansApi\Data\EarningPage;
 use App\Integrations\FansApi\Exceptions\PermanentFailure;
@@ -36,7 +37,7 @@ final class FansApiMapper
         }
 
         return new EarningPage(
-            earnings: array_map($this->earning(...), $data->list('list')),
+            earnings: collect($data->list('list'))->map($this->earning(...))->filter()->values()->all(),
             nextMarker: $hasMore ? $nextMarker : null,
         );
     }
@@ -61,18 +62,31 @@ final class FansApiMapper
         );
     }
 
-    private function earning(Payload $transaction): EarningData
+    private function earning(Payload $transaction): ?EarningData
     {
+        $id = $transaction->string('id');
         $rawType = $transaction->string('type');
+        $grossCents = $transaction->cents('amount');
+        $currency = $transaction->string('currency');
+
+        if ($grossCents < 0) {
+            Log::warning('fansapi.negative_amount_skipped', ['id' => $id, 'type' => $rawType, 'amount_cents' => $grossCents]);
+
+            return null;
+        }
+
+        if ($currency !== Earning::REPORT_CURRENCY) {
+            Log::warning('fansapi.other_currency', ['id' => $id, 'currency' => $currency]);
+        }
 
         return new EarningData(
-            externalId: $transaction->string('id'),
+            externalId: $id,
             type: $this->earningType($rawType),
             rawType: $rawType,
-            grossCents: $transaction->cents('amount'),
+            grossCents: $grossCents,
             netCents: $transaction->cents('net'),
             feeCents: $transaction->cents('fee'),
-            currency: $transaction->string('currency'),
+            currency: $currency,
             occurredAt: $transaction->time('createdAt'),
             status: $transaction->optionalString('status'),
             refundReason: $transaction->optionalString('refundReason'),
@@ -81,7 +95,7 @@ final class FansApiMapper
 
     private function earningType(string $rawType): EarningType
     {
-        return match ($rawType) {
+        return match (strtolower($rawType)) {
             'subs', 'subscribes', 'subscription', 'new_subscription', 'recurring_subscription' => EarningType::Subscription,
             'tip', 'tips' => EarningType::Tip,
             'message', 'messages', 'chat_messages' => EarningType::PpvMessage,

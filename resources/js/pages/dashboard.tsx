@@ -3,7 +3,7 @@ import { CreatorTable } from '@/components/creator-table';
 import { MeasureToggle } from '@/components/measure-toggle';
 import { ShiftCard } from '@/components/shift-card';
 import { SyncNotice } from '@/components/sync-notice';
-import { formatCents, formatDay, formatSales, formatTime, formatUsage } from '@/lib/format';
+import { formatCents, formatDay, formatOtherCurrencySales, formatSales, formatTime, formatUsage } from '@/lib/format';
 import type { ChargebackPage, Measure, ShiftReport, SyncStatus } from '@/types/report';
 import { Head, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
@@ -46,6 +46,11 @@ export default function Dashboard({ report, chargebacks, sync }: Props) {
                         <h2 className="text-sm text-muted">Total sales after chargebacks</h2>
                         <p className="text-4xl font-semibold">{formatCents(report.totals[measure].totalCents)}</p>
                         <p className="text-sm text-muted">{formatSales(report.totals.salesCount)}</p>
+                        {report.otherCurrencySales > 0 && (
+                            <p className="text-sm font-medium text-warning">
+                                {formatOtherCurrencySales(report.otherCurrencySales)}
+                            </p>
+                        )}
                     </div>
                     <div>
                         <h2 className="text-sm text-muted">Most profitable shift</h2>

@@ -29,6 +29,7 @@ final readonly class BuildShiftReport
             creators: $this->creators($groups),
             totals: $groups->totals(),
             bestShift: BestShift::among($shifts),
+            otherCurrencySales: $this->salesByShift->inOtherCurrencies($period),
         );
     }
 

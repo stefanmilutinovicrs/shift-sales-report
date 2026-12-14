@@ -244,3 +244,31 @@ it('takes the same sales off gross and net', function () {
         ->and($totals->gross->totalCents)->toBe(1000)
         ->and($totals->net->totalCents)->toBe(800);
 });
+
+it('sums only US dollars and counts the sales it leaves out', function () {
+    $anna = creator();
+    sale($anna, FIRST_SHIFT, 1000);
+    sale($anna, FIRST_SHIFT, 700, ['currency' => 'EUR']);
+    sale($anna, SECOND_SHIFT, 300, ['currency' => 'GBP', 'status' => 'undo']);
+    sale($anna, '2026-10-01 15:00:00', 500, ['currency' => 'EUR']);
+
+    $report = shiftReport();
+
+    expect($report->totals->gross->salesCents)->toBe(1000)
+        ->and($report->totals->gross->chargebacksCents)->toBe(0)
+        ->and($report->totals->salesCount)->toBe(1)
+        ->and($report->creators[0]->totals->gross->totalCents)->toBe(1000)
+        ->and($report->otherCurrencySales)->toBe(2);
+});
+
+it('picks the earliest shift when two shifts sell the same', function () {
+    $anna = creator();
+    sale($anna, SECOND_SHIFT, 1000);
+    sale($anna, THIRD_SHIFT, 1000);
+    sale($anna, FIRST_SHIFT, 400);
+
+    $report = shiftReport();
+
+    expect($report->bestShift->gross)->toBe(Shift::Second)
+        ->and($report->bestShift->net)->toBe(Shift::Second);
+});

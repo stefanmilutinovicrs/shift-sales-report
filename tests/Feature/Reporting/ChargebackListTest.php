@@ -207,3 +207,25 @@ it('marks which lines were deducted', function () {
 
     expect(array_column(($this->page)()['lines'], 'deducted'))->toBe([true, false]);
 });
+
+it('starts the list when the first shift of the period starts', function () {
+    $atTwoInTheMorning = ChargebackFactory::new()->createOne(['charged_back_at' => '2026-11-12 07:00:00']);
+    $lastNightSecond = ChargebackFactory::new()->createOne(['charged_back_at' => '2026-11-12 09:59:59']);
+    $firstShiftStarts = ChargebackFactory::new()->createOne(['charged_back_at' => '2026-11-12 10:00:00']);
+
+    $ids = array_column(($this->page)()['lines'], 'id');
+
+    expect($ids)->toBe([$firstShiftStarts->id])
+        ->not->toContain($atTwoInTheMorning->id, $lastNightSecond->id);
+});
+
+it('lists only chargebacks in US dollars', function () {
+    ChargebackFactory::new()->createOne(['currency' => 'EUR']);
+    EarningFactory::new()->occurredAt('2026-12-10 15:00:00')->createOne(['status' => 'undo', 'currency' => 'EUR']);
+    $usd = ChargebackFactory::new()->createOne();
+
+    $result = ($this->page)();
+
+    expect($result['total'])->toBe(1)
+        ->and($result['lines'][0]['id'])->toBe($usd->id);
+});

@@ -1,4 +1,4 @@
-import { formatCents, formatChargebackSummary, formatDay, formatDeduction, formatSales, formatTime, formatUsage } from '@/lib/format';
+import { formatCents, formatChargebackSummary, formatDay, formatDeduction, formatOtherCurrencySales, formatSales, formatTime, formatUsage } from '@/lib/format';
 import { describe, expect, it } from 'vitest';
 
 describe('format', () => {
@@ -24,6 +24,8 @@ describe('format', () => {
         expect(formatSales(1)).toBe('1 sale');
         expect(formatSales(18242)).toBe('18,242 sales');
         expect(formatUsage({ requests: 41, credits: 1 })).toBe('41 API requests, 1 credit');
+        expect(formatOtherCurrencySales(1)).toBe('1 sale in another currency excluded');
+        expect(formatOtherCurrencySales(3)).toBe('3 sales in other currencies excluded');
     });
 
     it('sums up chargebacks in plain English, singular or plural', () => {

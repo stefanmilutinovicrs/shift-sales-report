@@ -51,6 +51,7 @@ final readonly class ChargebacksInPeriod
             ->leftJoinSub($this->chargedBackSales->query(), 'charged_back_sales', 'charged_back_sales.chargeback_id', 'chargebacks.id')
             ->leftJoin('earnings', 'earnings.id', 'charged_back_sales.earning_id')
             ->where('chargebacks.charged_back_at', '>=', $period->startsAt())
+            ->where('chargebacks.currency', Earning::REPORT_CURRENCY)
             ->selectRaw('?::text as source', [ChargebackSource::Chargeback->value])
             ->addSelect([
                 'chargebacks.id',
@@ -71,6 +72,7 @@ final readonly class ChargebacksInPeriod
     {
         return $this->withCreator(DB::table('earnings'), 'earnings', $search)
             ->where('earnings.status', Earning::REVERSED_STATUS)
+            ->where('earnings.currency', Earning::REPORT_CURRENCY)
             ->whereBetween('earnings.shift_date', [$period->from, $period->to])
             ->whereNotExists(fn (Builder $query) => $query
                 ->fromSub($this->chargedBackSales->query(), 'matched')

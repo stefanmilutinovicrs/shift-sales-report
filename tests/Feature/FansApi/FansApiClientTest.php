@@ -98,6 +98,48 @@ it('understands every documented sale type', function (string $apiType, EarningT
     ['other', EarningType::Other],
 ]);
 
+it('reads a sale type whatever its letter case', function (string $apiType, EarningType $type) {
+    Log::spy();
+    Http::fake(['*' => Http::response(FansApiFake::transactions([
+        FansApiFake::transaction('tx', '2026-12-10', ['type' => $apiType]),
+    ]))]);
+
+    $earning = fetchEarnings()[0];
+
+    expect($earning->type)->toBe($type)
+        ->and($earning->rawType)->toBe($apiType);
+
+    Log::shouldNotHaveReceived('warning');
+})->with([
+    ['Tip', EarningType::Tip],
+    ['TIPS', EarningType::Tip],
+    ['Message', EarningType::PpvMessage],
+    ['New_Subscription', EarningType::Subscription],
+]);
+
+it('skips a sale with a negative amount and logs it', function () {
+    Log::spy();
+    Http::fake(['*' => Http::response(FansApiFake::transactions([
+        FansApiFake::transaction('refund', '2026-12-10', ['amount' => -19.99, 'net' => -15.99]),
+        FansApiFake::transaction('sale', '2026-12-10'),
+    ]))]);
+
+    expect(array_column(fetchEarnings(), 'externalId'))->toBe(['sale']);
+
+    Log::shouldHaveReceived('warning')->with('fansapi.negative_amount_skipped', ['id' => 'refund', 'type' => 'message', 'amount_cents' => -1999]);
+});
+
+it('keeps a sale in another currency and logs it', function () {
+    Log::spy();
+    Http::fake(['*' => Http::response(FansApiFake::transactions([
+        FansApiFake::transaction('euro', '2026-12-10', ['currency' => 'EUR']),
+    ]))]);
+
+    expect(fetchEarnings()[0]->currency)->toBe('EUR');
+
+    Log::shouldHaveReceived('warning')->with('fansapi.other_currency', ['id' => 'euro', 'currency' => 'EUR']);
+});
+
 it('keeps a sale of an unknown type and logs it', function () {
     Log::spy();
     Http::fake(['*' => Http::response(FansApiFake::transactions([
