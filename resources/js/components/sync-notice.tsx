@@ -32,7 +32,7 @@ export function SyncNotice({ sync }: { sync: SyncStatus }) {
                         {sync.connectedCreators - pending} of {sync.connectedCreators}
                     </p>
                     {sync.lastSyncedAt && (
-                        <p className="text-sm text-muted">Last synced {formatAgo(sync.lastSyncedAt, now)}</p>
+                        <p className="text-sm text-muted">Oldest model sync {formatAgo(sync.lastSyncedAt, now)}</p>
                     )}
                     {pending > 0 && <p className="text-sm text-warning">Totals are incomplete</p>}
                 </>

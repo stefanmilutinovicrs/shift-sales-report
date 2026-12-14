@@ -9,7 +9,7 @@ interface Props {
     measure: Measure;
 }
 
-const COLUMNS = ['Charged back', 'Model', 'Type', 'Sale made', 'Sale shift', 'Status', 'Source', 'In totals'];
+const COLUMNS = ['Charged back (ET)', 'Model', 'Type', 'Sale made (ET)', 'Sale shift', 'Status', 'Source', 'In totals'];
 
 export function ChargebackTable({ chargebacks, measure }: Props) {
     const { search, searchFor, pagination } = useChargebackFilters(chargebacks);

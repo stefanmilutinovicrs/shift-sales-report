@@ -112,8 +112,9 @@ it('lists a reversed sale before its chargeback arrives', function () {
         ->and($result['lines'][0])->toMatchArray([
             'id' => $sale->id,
             'source' => 'status',
-            'sourceLabel' => 'Reversed (reported by status, chargeback not received yet)',
-            'refundReason' => 'agent',
+            'sourceLabel' => 'Sale status (no chargeback yet)',
+            'status' => 'Reversed',
+            'refundReason' => 'Agent',
             'chargedBackAt' => null,
             'saleOccurredAt' => '2026-12-10T15:00:00Z',
             'outcome' => 'Deducted',
@@ -131,9 +132,38 @@ it('keeps one line once the chargeback of a reversed sale arrives', function () 
             'id' => $chargeback->id,
             'source' => 'chargeback',
             'sourceLabel' => 'Chargeback',
-            'refundReason' => 'processor',
+            'status' => 'Reversed',
+            'refundReason' => 'Processor',
             'outcome' => 'Deducted',
         ]);
+});
+
+it('shows the status of a chargeback in words and an unknown one as it came', function (string $status, string $label) {
+    ChargebackFactory::new()->createOne(['status' => $status, 'charged_back_at' => '2026-12-10 16:00:00']);
+
+    expect(($this->page)()['lines'][0]['status'])->toBe($label);
+})->with([
+    ['done', 'Completed'],
+    ['loading', 'Payout pending'],
+    ['undo', 'Reversed'],
+    ['on_hold', 'on_hold'],
+]);
+
+it('shows the refund reason in words and an unknown one as it came', function (string $reason, string $label) {
+    EarningFactory::new()->occurredAt('2026-12-10 15:00:00')->createOne(['status' => 'undo', 'refund_reason' => $reason]);
+
+    expect(($this->page)()['lines'][0]['refundReason'])->toBe($label);
+})->with([
+    ['agent', 'Agent'],
+    ['processor', 'Processor'],
+    ['ethoca_alert', 'Ethoca alert'],
+    ['bank_dispute', 'bank_dispute'],
+]);
+
+it('shows no refund reason when the sale of a chargeback is missing', function () {
+    ChargebackFactory::new()->createOne(['charged_back_at' => '2026-12-10 16:00:00']);
+
+    expect(($this->page)()['lines'][0])->toMatchArray(['status' => 'Reversed', 'refundReason' => null]);
 });
 
 it('leaves out reversed sales from before the period', function () {

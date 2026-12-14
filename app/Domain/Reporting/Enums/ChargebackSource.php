@@ -13,7 +13,7 @@ enum ChargebackSource: string
     {
         return match ($this) {
             self::Chargeback => 'Chargeback',
-            self::Status => 'Reversed (reported by status, chargeback not received yet)',
+            self::Status => 'Sale status (no chargeback yet)',
         };
     }
 }

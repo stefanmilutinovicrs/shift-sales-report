@@ -48,11 +48,11 @@ describe('SyncNotice', () => {
 
         render(<SyncNotice sync={sync({ connectedCreators: 96, lastSyncedAt: '2026-12-11T17:00:00Z' })} />);
 
-        expect(screen.getByText('Last synced 12 min ago')).toBeInTheDocument();
+        expect(screen.getByText('Oldest model sync 12 min ago')).toBeInTheDocument();
 
         act(() => vi.advanceTimersByTime(60_000));
 
-        expect(screen.getByText('Last synced 13 min ago')).toBeInTheDocument();
+        expect(screen.getByText('Oldest model sync 13 min ago')).toBeInTheDocument();
         vi.useRealTimers();
     });
 });

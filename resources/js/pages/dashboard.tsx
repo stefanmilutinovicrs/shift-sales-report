@@ -32,11 +32,11 @@ export default function Dashboard({ report, chargebacks, sync, version }: Props)
                         <MeasureToggle value={measure} onChange={setMeasure} />
                     </div>
                     <p className="text-sm text-muted">
-                        {formatDay(report.period.from)} to {formatDay(report.period.to)}, New York time
+                        {formatDay(report.period.from)} to {formatDay(report.period.to)}, New York time (ET)
                     </p>
                     {sync.lastSync && (
                         <p className="text-sm text-muted">
-                            Last sync {formatTime(sync.lastSync.at)} ET: {formatUsage(sync.lastSync.usage)}
+                            Last sync run {formatTime(sync.lastSync.at)} ET: {formatUsage(sync.lastSync.usage)}
                         </p>
                     )}
                 </header>

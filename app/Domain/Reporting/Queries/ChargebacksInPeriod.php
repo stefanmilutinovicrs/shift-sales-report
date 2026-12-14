@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Reporting\Queries;
 
 use App\Domain\Earnings\Enums\EarningType;
+use App\Domain\Earnings\Enums\RefundReason;
+use App\Domain\Earnings\Enums\SaleStatus;
 use App\Domain\Earnings\Models\Earning;
 use App\Domain\Earnings\Services\ShiftResolver;
 use App\Domain\Reporting\Data\ChargebackLine;
@@ -140,8 +142,8 @@ final readonly class ChargebacksInPeriod
             shift: $this->shiftResolver->resolve($saleOccurredAt)->shift->label(),
             grossCents: $row->integer('gross_cents'),
             netCents: $row->integer('net_cents'),
-            status: $this->optionalString($row, 'status'),
-            refundReason: $this->optionalString($row, 'refund_reason'),
+            status: SaleStatus::labelFor($this->optionalString($row, 'status')),
+            refundReason: RefundReason::labelFor($this->optionalString($row, 'refund_reason')),
             saleOccurredAt: $saleOccurredAt->toIso8601ZuluString(),
             chargedBackAt: $this->optionalString($row, 'charged_back_at') === null
                 ? null

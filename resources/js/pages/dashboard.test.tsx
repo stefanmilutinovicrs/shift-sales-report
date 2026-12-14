@@ -69,6 +69,12 @@ describe('Dashboard', () => {
         expect(screen.getByText('No sales yet')).toBeInTheDocument();
     });
 
+    it('names the time zone of the period once', () => {
+        render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} version="v1" />);
+
+        expect(screen.getByText('Nov 12, 2026 to Dec 11, 2026, New York time (ET)')).toBeInTheDocument();
+    });
+
     it('watches the report version it was rendered with', () => {
         render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} version="v1" />);
 
@@ -85,6 +91,6 @@ describe('Dashboard', () => {
             />,
         );
 
-        expect(screen.getByText(/Last sync Dec 11, 12:23\sPM ET: 41 API requests, 41 credits/)).toBeInTheDocument();
+        expect(screen.getByText(/Last sync run Dec 11, 12:23\sPM ET: 41 API requests, 41 credits/)).toBeInTheDocument();
     });
 });

@@ -16,7 +16,7 @@ const line: ChargebackLine = {
     shift: 'Shift 2',
     grossCents: 1000,
     netCents: 800,
-    status: 'undo',
+    status: 'Reversed',
     refundReason: null,
     saleOccurredAt: '2026-12-10T20:00:00Z',
     chargedBackAt: '2026-12-11T15:00:00Z',
@@ -84,8 +84,8 @@ describe('ChargebackTable', () => {
         const reversed: ChargebackLine = {
             ...line,
             source: 'status',
-            sourceLabel: 'Reversed (reported by status, chargeback not received yet)',
-            refundReason: 'agent',
+            sourceLabel: 'Sale status (no chargeback yet)',
+            refundReason: 'Agent',
             chargedBackAt: null,
         };
 
@@ -95,9 +95,17 @@ describe('ChargebackTable', () => {
 
         expect(rows).toHaveLength(2);
         expect(rows[0]).not.toHaveTextContent('Reason:');
-        expect(rows[1]).toHaveTextContent('Reversed (reported by status, chargeback not received yet)');
-        expect(rows[1]).toHaveTextContent('Reason: agent');
+        expect(rows[1]).toHaveTextContent('Sale status (no chargeback yet)');
+        expect(rows[0]).toHaveTextContent('Reversed');
+        expect(rows[1]).toHaveTextContent('Reason: Agent');
         expect(rows[1]?.firstElementChild).toHaveTextContent('–');
+    });
+
+    it('marks the times as ET', () => {
+        render(<ChargebackTable chargebacks={page()} measure="net" />);
+
+        expect(screen.getByRole('columnheader', { name: 'Charged back (ET)' })).toBeInTheDocument();
+        expect(screen.getByRole('columnheader', { name: 'Sale made (ET)' })).toBeInTheDocument();
     });
 
     it('shows a line that was not deducted muted and without a minus', () => {
