@@ -43,7 +43,21 @@ Open <http://localhost:8080>. Without a key the page says the models are not syn
 
 ### Connecting a Fans API key
 
-Nothing is sent to the paid API until you allow it. Put the key in `.env`, turn the API on and restart the workers and the scheduler, which read `.env` only when they start:
+Nothing is sent to the paid API until you allow it. The app reads `.env` again on every request and every scheduled run; only the Horizon workers read it once, when they start, so restart them after a change.
+
+The first sync reads the accounts the key can see and the sales and chargebacks of the whole report period for each. Later runs read only what is new.
+
+- With 96 accounts, the first sync took about 8 minutes of API calls.
+- It cost about 342 credits.
+- The app syncs every account the key can see. To sync fewer models, limit the key's Account Scope in the Fans API dashboard.
+
+#### Try it with one model first
+
+Stop the scheduler before adding the key, because it syncs every account:
+
+```bash
+docker compose stop scheduler
+```
 
 ```dotenv
 FANSAPI_KEY=your-key
@@ -51,15 +65,18 @@ FANSAPI_ENABLED=true
 ```
 
 ```bash
-docker compose restart horizon scheduler
-docker compose exec -u sail laravel.test php artisan sales:sync   # optional: start the first sync now
+docker compose restart horizon
+docker compose exec -u sail laravel.test php artisan sales:accounts
+docker compose exec -u sail laravel.test php artisan sales:sync --account=<account-id>
 ```
 
-The first sync reads the accounts the key can see and the sales and chargebacks of the whole report period for each. Later runs read only what is new.
+`sales:accounts` refreshes the list of models with one request and shows each connected account with its id, which looks like `acct_` followed by 32 characters.
 
-- With 96 accounts, the first sync took about 8 minutes of API calls.
-- It cost about 342 credits.
-- The app syncs every account the key can see. To sync fewer models, limit the key's Account Scope in the Fans API dashboard.
+To move on to every model, run `docker compose start scheduler`.
+
+#### Sync every model
+
+Add the same two lines to `.env` and run `docker compose restart horizon`. The scheduler picks up the change by itself and starts the first sync on its next run; `php artisan sales:sync` starts it right away.
 
 `sales:import` is the one-off command that pulled the first history with a hard request cap. The scheduler does the same on its own, so it is not needed to run the app.
 

@@ -13,6 +13,7 @@ use App\Integrations\FansApi\DailyRequestBudget;
 use Database\Factories\CreatorFactory;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -115,6 +116,89 @@ it('groups all runs of one sync, including the queued ones', function () {
     expect($syncIds)->toHaveCount(4)
         ->and($syncIds->unique())->toHaveCount(1)
         ->and($syncIds->first())->not->toBeNull();
+});
+
+it('syncs only the given account after refreshing the list of models', function () {
+    Queue::fake();
+    Http::fake(['*/accounts' => Http::response([FansApiFake::account('acct_a'), FansApiFake::account('acct_b', 'Bella')])]);
+
+    $this->artisan('sales:sync', ['--account' => 'acct_b'])
+        ->expectsOutput('Queued the sales and chargeback sync of Bella.')
+        ->assertSuccessful();
+
+    $bella = Creator::where('external_id', 'acct_b')->sole();
+
+    expect(Creator::count())->toBe(2);
+    Http::assertSentCount(1);
+    Queue::assertPushedTimes(SyncCreatorEarningsJob::class, 1);
+    Queue::assertPushed(fn (SyncCreatorEarningsJob $job): bool => $job->creator->is($bella));
+    Queue::assertPushedTimes(SyncCreatorChargebacksJob::class, 1);
+    Queue::assertPushed(fn (SyncCreatorChargebacksJob $job): bool => $job->creator->is($bella));
+    Queue::assertNotPushed(SyncCreatorsJob::class);
+});
+
+it('reads no sales for an account the key does not have', function () {
+    Http::fake([
+        '*/accounts' => Http::response([FansApiFake::account('acct_a')]),
+        '*/transactions*' => Http::response(FansApiFake::transactions([])),
+        '*/chargebacks*' => Http::response(FansApiFake::chargebacks([])),
+    ]);
+
+    $this->artisan('sales:sync', ['--account' => 'acct_missing'])
+        ->expectsOutput('No connected Fans API account has the id acct_missing, nothing was synced.')
+        ->expectsOutput('Run sales:accounts to see the connected accounts.')
+        ->assertFailed();
+
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/transactions'));
+});
+
+it('syncs no account when the list of models cannot be refreshed', function () {
+    Queue::fake();
+    Http::fake(['*/accounts' => Http::response(['error' => 'Unauthorized'], 401)]);
+
+    $this->artisan('sales:sync', ['--account' => 'acct_a'])->assertFailed();
+
+    Queue::assertNothingPushed();
+});
+
+it('lists the connected accounts by name after refreshing them', function () {
+    Http::fake(['*/accounts' => Http::response([
+        FansApiFake::account('acct_b', 'Zoe'),
+        FansApiFake::account('acct_a', 'Anna'),
+        FansApiFake::account('acct_c', 'Carla', connected: false),
+    ])]);
+
+    $this->artisan('sales:accounts')
+        ->expectsTable(['Name', 'Account id'], [['Anna', 'acct_a'], ['Zoe', 'acct_b']])
+        ->assertSuccessful();
+
+    Http::assertSentCount(1);
+});
+
+it('lists the saved accounts without a request while the API is disabled', function () {
+    config(['fansapi.enabled' => false]);
+    Http::fake();
+    CreatorFactory::new()->createOne(['name' => 'Anna', 'external_id' => 'acct_a']);
+
+    $this->artisan('sales:accounts')
+        ->expectsOutput('Fans API is disabled, so this is the list saved earlier and it may be out of date.')
+        ->expectsTable(['Name', 'Account id'], [['Anna', 'acct_a']])
+        ->assertSuccessful();
+
+    Http::assertNothingSent();
+});
+
+it('lists the saved accounts without a request once the daily limit is spent', function () {
+    config(['fansapi.daily_request_limit' => 1]);
+    Http::fake();
+    app(DailyRequestBudget::class)->spend();
+
+    $this->artisan('sales:accounts')
+        ->expectsOutput('No connected accounts.')
+        ->assertSuccessful();
+
+    Http::assertNothingSent();
 });
 
 it('imports nothing without confirmation', function () {
