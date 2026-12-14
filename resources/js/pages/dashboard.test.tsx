@@ -1,0 +1,66 @@
+import Dashboard from '@/pages/dashboard';
+import { report, shift, sync, totals } from '@/test/report';
+import type { ChargebackPage } from '@/types/report';
+import { usePoll } from '@inertiajs/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@inertiajs/react', () => ({ Head: () => null, usePoll: vi.fn(), router: { get: vi.fn() } }));
+
+const chargebacks: ChargebackPage = { lines: [], search: '', page: 1, pageCount: 1, total: 0 };
+
+const shiftReport = report([], {
+    shifts: [shift(1, totals(5000, 9000)), shift(2, totals(7000, 8000)), shift(3, totals(1000))],
+    totals: totals(13000, 18000, 3),
+    bestShift: { net: 2, gross: 1 },
+});
+
+const besideHeading = (name: string) => screen.getByRole('heading', { name }).nextElementSibling;
+const total = () => besideHeading('Total sales after chargebacks');
+const bestShift = () => besideHeading('Most profitable shift');
+
+describe('Dashboard', () => {
+    it('shows the totals and the most profitable shift after chargebacks, net by default', () => {
+        render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} />);
+
+        expect(total()).toHaveTextContent('$130.00');
+        expect(bestShift()).toHaveTextContent('Shift 2');
+        expect(screen.getByText('Most profitable').closest('article')).toHaveTextContent('Shift 2');
+    });
+
+    it('switches every amount to gross', async () => {
+        render(<Dashboard report={shiftReport} chargebacks={chargebacks} sync={sync()} />);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Gross' }));
+
+        expect(screen.getByRole('button', { name: 'Gross' })).toHaveAttribute('aria-pressed', 'true');
+        expect(total()).toHaveTextContent('$180.00');
+        expect(bestShift()).toHaveTextContent('Shift 1');
+    });
+
+    it('has no best shift before the first sale', () => {
+        render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} />);
+
+        expect(bestShift()).toHaveTextContent('–');
+        expect(screen.getByText('No sales yet')).toBeInTheDocument();
+    });
+
+    it('reloads the report, chargebacks and sync status every minute', () => {
+        render(<Dashboard report={report()} chargebacks={chargebacks} sync={sync()} />);
+
+        expect(usePoll).toHaveBeenCalledWith(60_000, { only: ['report', 'chargebacks', 'sync'] });
+    });
+
+    it('shows what the last sync cost', () => {
+        render(
+            <Dashboard
+                report={report()}
+                chargebacks={chargebacks}
+                sync={sync({ lastSync: { at: '2026-12-11T17:23:50Z', usage: { requests: 41, credits: 41 } } })}
+            />,
+        );
+
+        expect(screen.getByText(/Last sync Dec 11, 12:23\sPM ET: 41 API requests, 41 credits/)).toBeInTheDocument();
+    });
+});

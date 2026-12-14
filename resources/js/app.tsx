@@ -6,7 +6,7 @@ const appName = import.meta.env.VITE_APP_NAME ?? 'Shift Sales Report';
 createInertiaApp({
     title: (title) => (title ? `${title} | ${appName}` : appName),
     resolve: async (name) => {
-        const pages = import.meta.glob<{ default: ResolvedComponent }>('./pages/**/*.tsx');
+        const pages = import.meta.glob<{ default: ResolvedComponent }>(['./pages/**/*.tsx', '!./pages/**/*.test.tsx']);
         const page = pages[`./pages/${name}.tsx`];
 
         if (!page) {
