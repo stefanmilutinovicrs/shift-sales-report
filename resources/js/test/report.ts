@@ -43,5 +43,5 @@ export function report(creators: CreatorSales[] = [], overrides: Partial<ShiftRe
 }
 
 export function sync(overrides: Partial<SyncStatus> = {}): SyncStatus {
-    return { lastSyncedAt: null, connectedCreators: 0, pendingCreatorIds: [], lastSync: null, ...overrides };
+    return { lastSyncedAt: null, connectedCreators: 0, pendingCreatorIds: [], lastSync: null, modelListFailed: false, ...overrides };
 }

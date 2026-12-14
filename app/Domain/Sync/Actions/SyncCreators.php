@@ -10,6 +10,7 @@ use App\Domain\Sync\Models\SyncRun;
 use App\Domain\Sync\SyncRunTracker;
 use App\Integrations\FansApi\Data\AccountData;
 use App\Integrations\FansApi\FansApiClient;
+use Illuminate\Support\Facades\Log;
 
 final readonly class SyncCreators
 {
@@ -21,7 +22,15 @@ final readonly class SyncCreators
     public function handle(): void
     {
         $this->tracker->track(SyncKind::Creators, null, function (SyncRun $run): void {
-            $rows = collect($this->api->accounts())->map(fn (AccountData $account): array => [
+            $accounts = $this->api->accounts();
+
+            if ($accounts === []) {
+                Log::warning('fansapi.empty_account_list');
+
+                return;
+            }
+
+            $rows = collect($accounts)->map(fn (AccountData $account): array => [
                 'external_id' => $account->id,
                 'name' => $account->name,
                 'is_connected' => $account->isConnected,

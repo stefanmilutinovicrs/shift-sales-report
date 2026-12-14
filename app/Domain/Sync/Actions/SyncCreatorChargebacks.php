@@ -13,6 +13,7 @@ use App\Domain\Sync\SyncRunTracker;
 use App\Domain\Sync\SyncWindow;
 use App\Integrations\FansApi\FansApiClient;
 use Carbon\CarbonImmutable;
+use Throwable;
 
 final readonly class SyncCreatorChargebacks
 {
@@ -24,6 +25,17 @@ final readonly class SyncCreatorChargebacks
     ) {}
 
     public function handle(Creator $creator): void
+    {
+        try {
+            $this->sync($creator);
+        } catch (Throwable $exception) {
+            SyncState::updateOrCreate(['creator_id' => $creator->id], ['chargebacks_last_error' => $exception->getMessage()]);
+
+            throw $exception;
+        }
+    }
+
+    private function sync(Creator $creator): void
     {
         $this->tracker->track(SyncKind::Chargebacks, $creator, function (SyncRun $run) use ($creator): void {
             $since = $this->window->historyStart();
@@ -44,7 +56,7 @@ final readonly class SyncCreatorChargebacks
                 }
             }
 
-            SyncState::updateOrCreate(['creator_id' => $creator->id], ['chargebacks_synced_at' => now()]);
+            SyncState::updateOrCreate(['creator_id' => $creator->id], ['chargebacks_synced_at' => now(), 'chargebacks_last_error' => null]);
         });
     }
 }

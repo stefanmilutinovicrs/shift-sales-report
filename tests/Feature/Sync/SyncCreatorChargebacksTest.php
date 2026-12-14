@@ -67,9 +67,24 @@ it('asks for a closed date range, which the API requires', function () {
     ]);
 });
 
-it('stays due after a failure', function () {
-    Http::fake(['*' => Http::response([], 500)]);
+it('stays due and keeps the error after a failure', function () {
+    Http::fake(['*' => Http::response(['error' => 'Down'], 500)]);
 
-    expect($this->sync)->toThrow(TemporaryFailure::class)
-        ->and(SyncState::count())->toBe(0);
+    expect($this->sync)->toThrow(TemporaryFailure::class);
+
+    expect(SyncState::sole())
+        ->chargebacks_synced_at->toBeNull()
+        ->chargebacks_last_error->toBe('Fans API responded with 500: Down')
+        ->last_error->toBeNull();
+});
+
+it('clears the error once a check succeeds', function () {
+    SyncState::create(['creator_id' => $this->creator->id, 'chargebacks_last_error' => 'Down']);
+    Http::fake(['*' => Http::response(FansApiFake::chargebacks([]))]);
+
+    ($this->sync)();
+
+    expect(SyncState::sole())
+        ->chargebacks_last_error->toBeNull()
+        ->chargebacks_synced_at->not->toBeNull();
 });

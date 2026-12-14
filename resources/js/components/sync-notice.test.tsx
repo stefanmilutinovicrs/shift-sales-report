@@ -17,4 +17,14 @@ describe('SyncNotice', () => {
         expect(screen.getByRole('status')).toHaveTextContent('94 of 96');
         expect(screen.getByText('Totals are incomplete')).toBeInTheDocument();
     });
+
+    it('warns when the list of models could not be refreshed', () => {
+        const { rerender } = render(<SyncNotice sync={sync({ connectedCreators: 96 })} />);
+
+        expect(screen.queryByText(/list of models/)).not.toBeInTheDocument();
+
+        rerender(<SyncNotice sync={sync({ connectedCreators: 96, modelListFailed: true })} />);
+
+        expect(screen.getByText('The list of models could not be refreshed')).toBeInTheDocument();
+    });
 });

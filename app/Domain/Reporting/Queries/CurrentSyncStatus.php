@@ -8,6 +8,8 @@ use App\Domain\Earnings\Models\Creator;
 use App\Domain\Reporting\Data\ApiUsage;
 use App\Domain\Reporting\Data\LastSync;
 use App\Domain\Reporting\Data\SyncStatus;
+use App\Domain\Sync\Enums\SyncKind;
+use App\Domain\Sync\Enums\SyncRunStatus;
 use App\Domain\Sync\Models\SyncRun;
 use App\Domain\Sync\Models\SyncState;
 
@@ -25,9 +27,15 @@ final class CurrentSyncStatus
         return new SyncStatus(
             lastSyncedAt: $everyCreatorSynced ? $synced->first()?->last_success_at?->toIso8601ZuluString() : null,
             connectedCreators: $connected->count(),
-            pendingCreatorIds: $connected->diff($synced->whereNull('last_error')->pluck('creator_id'))->values()->all(),
+            pendingCreatorIds: $connected->diff($synced->whereNull('last_error')->whereNull('chargebacks_last_error')->pluck('creator_id'))->values()->all(),
             lastSync: $this->lastSync(),
+            modelListFailed: $this->modelListFailed(),
         );
+    }
+
+    private function modelListFailed(): bool
+    {
+        return SyncRun::where('kind', SyncKind::Creators)->latest('started_at')->latest('id')->value('status') === SyncRunStatus::Failed;
     }
 
     private function lastSync(): ?LastSync

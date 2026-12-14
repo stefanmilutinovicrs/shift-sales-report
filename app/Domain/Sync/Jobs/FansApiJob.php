@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Sync\Jobs;
 
+use App\Domain\Earnings\Models\Creator;
+use App\Domain\Sync\Actions\RecordJobFailure;
+use App\Domain\Sync\Enums\SyncKind;
 use App\Integrations\FansApi\Exceptions\PermanentFailure;
 use App\Integrations\FansApi\Exceptions\RequestLimitReached;
 use App\Integrations\FansApi\Exceptions\TemporaryFailure;
@@ -14,6 +17,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Throwable;
 
 abstract class FansApiJob implements ShouldBeUnique, ShouldQueue
 {
@@ -34,6 +38,18 @@ abstract class FansApiJob implements ShouldBeUnique, ShouldQueue
     public int $uniqueFor = self::RETRY_WINDOW_MINUTES * 60;
 
     abstract public function uniqueId(): string;
+
+    abstract protected function kind(): SyncKind;
+
+    protected function syncedCreator(): ?Creator
+    {
+        return null;
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        app(RecordJobFailure::class)->handle($this->kind(), $this->syncedCreator(), $exception);
+    }
 
     public function middleware(): array
     {

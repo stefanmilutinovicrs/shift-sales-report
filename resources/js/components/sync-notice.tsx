@@ -9,7 +9,10 @@ export function SyncNotice({ sync }: { sync: SyncStatus }) {
             <p className={`text-4xl font-semibold ${pending > 0 ? 'text-warning' : ''}`}>
                 {sync.connectedCreators - pending} of {sync.connectedCreators}
             </p>
-            {pending > 0 && <p className="text-sm font-medium text-warning">Totals are incomplete</p>}
+            {pending > 0 && <p className="text-sm text-warning">Totals are incomplete</p>}
+            {sync.modelListFailed && (
+                <p className="text-sm text-warning">The list of models could not be refreshed</p>
+            )}
         </div>
     );
 }

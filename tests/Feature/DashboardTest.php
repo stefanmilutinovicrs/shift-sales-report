@@ -9,6 +9,7 @@ use App\Domain\Sync\Models\SyncState;
 use Database\Factories\CreatorFactory;
 use Database\Factories\EarningFactory;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(fn () => $this->withoutVite());
@@ -20,7 +21,7 @@ it('renders an empty dashboard before the first sync', function () {
             ->component('dashboard')
             ->has('report.shifts', 3)
             ->where('report.bestShift', ['gross' => null, 'net' => null])
-            ->where('sync', ['lastSyncedAt' => null, 'connectedCreators' => 0, 'pendingCreatorIds' => [], 'lastSync' => null]));
+            ->where('sync', ['lastSyncedAt' => null, 'connectedCreators' => 0, 'pendingCreatorIds' => [], 'lastSync' => null, 'modelListFailed' => false]));
 });
 
 it('sends the report to the page', function () {
@@ -101,4 +102,28 @@ it('tells the page how many sales in other currencies were left out', function (
     $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('report.otherCurrencySales', 1)
         ->where('report.totals.salesCount', 1));
+});
+
+it('marks a creator whose chargeback check failed as not up to date', function () {
+    $creator = CreatorFactory::new()->createOne();
+    SyncState::create(['creator_id' => $creator->id, 'last_success_at' => now(), 'chargebacks_last_error' => 'secret detail']);
+
+    $this->get('/')
+        ->assertDontSee('secret detail')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('sync.pendingCreatorIds', [$creator->id]));
+});
+
+it('says when the latest refresh of the model list failed', function (SyncRunStatus $latest, bool $failed) {
+    foreach ([SyncRunStatus::Succeeded, $latest] as $minutesAgo => $status) {
+        SyncRun::create(['kind' => SyncKind::Creators, 'status' => $status, 'started_at' => now()->subMinutes(10 - $minutesAgo)]);
+    }
+
+    $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page->where('sync.modelListFailed', $failed));
+})->with([
+    [SyncRunStatus::Failed, true],
+    [SyncRunStatus::Succeeded, false],
+]);
+
+it('indexes sales by creator and time for matching chargebacks', function () {
+    expect(Schema::hasIndex('earnings', ['creator_id', 'occurred_at']))->toBeTrue();
 });

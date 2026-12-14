@@ -6,7 +6,7 @@ namespace App\Integrations\FansApi\Exceptions;
 
 final class PermanentFailure extends FansApiException
 {
-    private const array REJECTED_REQUEST_STATUSES = [400, 422];
+    private const array REJECTED_REQUEST_STATUSES = [400, 404, 410, 422];
 
     public function __construct(string $message, public readonly ?int $status = null)
     {

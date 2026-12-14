@@ -16,6 +16,7 @@ class SyncState extends Model
         'pending_synced_through',
         'pending_page_marker',
         'chargebacks_synced_at',
+        'chargebacks_last_error',
         'last_success_at',
         'last_error',
     ];

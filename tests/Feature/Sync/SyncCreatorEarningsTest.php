@@ -14,6 +14,7 @@ use App\Domain\Sync\Models\SyncState;
 use App\Integrations\FansApi\Exceptions\FansApiException;
 use Database\Factories\CreatorFactory;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\Support\FansApiFake;
 
 beforeEach(function () {
@@ -207,21 +208,65 @@ it('stops paying when the API keeps returning the same marker', function () {
     Http::assertSentCount(2);
 });
 
-it('starts over when the API rejects a saved marker', function () {
+function interruptedSync(Creator $creator): void
+{
     SyncState::create([
-        'creator_id' => $this->creator->id,
+        'creator_id' => $creator->id,
+        'synced_through' => '2026-12-10 12:00:00',
         'pending_synced_through' => '2026-12-10 14:00:00',
         'pending_page_marker' => '200',
     ]);
-    Http::fakeSequence()
-        ->push(['error' => 'Invalid marker'], 400)
-        ->push(FansApiFake::transactions([FansApiFake::transaction('tx', '2026-12-10 07:00:00')]));
+}
 
-    syncEarningsExpectingFailure($this->creator);
+it('drops a marker the API rejects and starts over from the cursor in the same run', function (int $status) {
+    Log::spy();
+    interruptedSync($this->creator);
+    Http::fakeSequence()
+        ->push(['error' => 'Invalid marker'], $status)
+        ->push(FansApiFake::transactions([
+            FansApiFake::transaction('tx_new', '2026-12-10 14:50:00'),
+            FansApiFake::transaction('tx_old', '2026-12-10 10:00:00'),
+        ], nextMarker: 300));
+
     syncEarnings($this->creator);
 
-    expect(sentQueries()[1])->not->toHaveKey('marker')
-        ->and(savedIds())->toBe(['tx']);
+    [$rejected, $restart] = sentQueries();
+
+    expect($rejected['marker'])->toBe('200')
+        ->and($restart)->not->toHaveKey('marker')
+        ->and($restart['startDate'])->toBe('2026-12-09 11:00:00')
+        ->and(savedIds())->toBe(['tx_new', 'tx_old'])
+        ->and(SyncState::sole())
+        ->synced_through->toDateTimeString()->toBe('2026-12-10 15:00:00')
+        ->pending_page_marker->toBeNull()
+        ->last_error->toBeNull();
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context): bool => $message === 'fansapi.marker_rejected'
+        && $context['creator_id'] === $this->creator->id
+        && $context['status'] === $status);
+})->with([400, 404, 410, 422]);
+
+it('gives up after one fresh start when the API keeps rejecting the request', function () {
+    interruptedSync($this->creator);
+    Http::fake(['*' => Http::response(['error' => 'Bad request'], 400)]);
+
+    syncEarningsExpectingFailure($this->creator);
+
+    Http::assertSentCount(2);
+    expect(SyncState::sole())
+        ->pending_page_marker->toBeNull()
+        ->last_error->toBe('Fans API responded with 400: Bad request')
+        ->synced_through->toDateTimeString()->toBe('2026-12-10 12:00:00');
+});
+
+it('keeps the marker when the request fails for a reason that is not the marker', function () {
+    interruptedSync($this->creator);
+    Http::fake(['*' => Http::response(['error' => 'Insufficient credits'], 402)]);
+
+    syncEarningsExpectingFailure($this->creator);
+
+    Http::assertSentCount(1);
+    expect(SyncState::sole()->pending_page_marker)->toBe('200');
 });
 
 it('reports requests and credits for each run', function () {
@@ -274,4 +319,50 @@ it('deducts a sale once when the next sync reports it reversed', function () {
         ->and($totals->gross->salesCents)->toBe(1999)
         ->and($totals->gross->chargebacksCents)->toBe(1999)
         ->and($totals->gross->totalCents)->toBe(0);
+});
+
+it('loses and repeats no sale when the first sync needs two runs and a sale arrives in between', function () {
+    config(['fansapi.max_pages_per_run' => 2]);
+    Http::fakeSequence()
+        ->push(FansApiFake::transactions([
+            FansApiFake::transaction('tx_5', '2026-12-10 14:00:00'),
+            FansApiFake::transaction('tx_4', '2026-12-08 12:00:00'),
+        ], nextMarker: 200))
+        ->push(FansApiFake::transactions([FansApiFake::transaction('tx_3', '2026-12-01 12:00:00')], nextMarker: 300))
+        ->push(FansApiFake::transactions([
+            FansApiFake::transaction('tx_2', '2026-11-20 12:00:00'),
+            FansApiFake::transaction('tx_1', '2026-11-12 12:00:00'),
+        ]))
+        ->push(FansApiFake::transactions([
+            FansApiFake::transaction('tx_new', '2026-12-10 15:10:00'),
+            FansApiFake::transaction('tx_5', '2026-12-10 14:00:00'),
+            FansApiFake::transaction('tx_4', '2026-12-08 12:00:00'),
+        ], nextMarker: 400));
+
+    syncEarnings($this->creator);
+
+    expect(SyncState::sole())
+        ->synced_through->toBeNull()
+        ->pending_synced_through->toDateTimeString()->toBe('2026-12-10 15:00:00')
+        ->pending_page_marker->toBe('300');
+
+    $this->travelTo('2026-12-10 15:15:00');
+    syncEarnings($this->creator);
+
+    expect(SyncState::sole())
+        ->synced_through->toDateTimeString()->toBe('2026-12-10 15:00:00')
+        ->pending_synced_through->toBeNull()
+        ->and(savedIds())->toBe(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
+
+    $this->travelTo('2026-12-10 15:30:00');
+    syncEarnings($this->creator);
+
+    $queries = sentQueries();
+
+    expect(array_column($queries, 'marker'))->toBe(['200', '300'])
+        ->and($queries[3])->not->toHaveKey('marker')
+        ->and($queries[3]['startDate'])->toBe('2026-12-09 14:00:00')
+        ->and(Earning::count())->toBe(6)
+        ->and(savedIds())->toBe(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5', 'tx_new'])
+        ->and(SyncState::sole()->synced_through->toDateTimeString())->toBe('2026-12-10 15:30:00');
 });

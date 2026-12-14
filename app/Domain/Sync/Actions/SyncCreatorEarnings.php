@@ -16,6 +16,7 @@ use App\Integrations\FansApi\Exceptions\PermanentFailure;
 use App\Integrations\FansApi\FansApiClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final readonly class SyncCreatorEarnings
@@ -53,7 +54,12 @@ final readonly class SyncCreatorEarnings
         }
 
         for ($pages = 0; $pages < config()->integer('fansapi.max_pages_per_run'); $pages++) {
-            $page = $this->fetchPage($creator, $state, $since);
+            $page = $this->fetchPageOrStartOver($creator, $state, $since);
+
+            if ($page === null) {
+                continue;
+            }
+
             $isLastPage = $page->nextMarker === null || $page->reachesBefore($since);
 
             $run->records_saved += $this->savePage($creator, $state, $page, $isLastPage);
@@ -61,6 +67,27 @@ final readonly class SyncCreatorEarnings
             if ($isLastPage) {
                 return;
             }
+        }
+    }
+
+    private function fetchPageOrStartOver(Creator $creator, SyncState $state, CarbonImmutable $since): ?EarningPage
+    {
+        try {
+            return $this->fetchPage($creator, $state, $since);
+        } catch (PermanentFailure $failure) {
+            if ($state->pending_page_marker === null || ! $failure->rejectedRequest()) {
+                throw $failure;
+            }
+
+            Log::warning('fansapi.marker_rejected', [
+                'creator_id' => $creator->id,
+                'status' => $failure->status,
+                'error' => $failure->getMessage(),
+            ]);
+
+            $state->update(['pending_page_marker' => null, 'pending_synced_through' => now()]);
+
+            return null;
         }
     }
 
@@ -96,12 +123,6 @@ final readonly class SyncCreatorEarnings
 
     private function recordFailure(SyncState $state, Throwable $exception): void
     {
-        $state->refresh()->fill(['last_error' => $exception->getMessage()]);
-
-        if ($exception instanceof PermanentFailure && $exception->rejectedRequest()) {
-            $state->pending_page_marker = null;
-        }
-
-        $state->save();
+        $state->refresh()->update(['last_error' => $exception->getMessage()]);
     }
 }

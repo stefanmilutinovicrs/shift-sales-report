@@ -102,4 +102,5 @@ export interface SyncStatus {
     connectedCreators: number;
     pendingCreatorIds: number[];
     lastSync: LastSync | null;
+    modelListFailed: boolean;
 }

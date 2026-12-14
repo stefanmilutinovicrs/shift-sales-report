@@ -47,7 +47,7 @@ export default function Dashboard({ report, chargebacks, sync }: Props) {
                         <p className="text-4xl font-semibold">{formatCents(report.totals[measure].totalCents)}</p>
                         <p className="text-sm text-muted">{formatSales(report.totals.salesCount)}</p>
                         {report.otherCurrencySales > 0 && (
-                            <p className="text-sm font-medium text-warning">
+                            <p className="text-sm text-warning">
                                 {formatOtherCurrencySales(report.otherCurrencySales)}
                             </p>
                         )}

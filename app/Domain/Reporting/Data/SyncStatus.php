@@ -11,5 +11,6 @@ final readonly class SyncStatus
         public int $connectedCreators,
         public array $pendingCreatorIds,
         public ?LastSync $lastSync,
+        public bool $modelListFailed,
     ) {}
 }
