@@ -46,6 +46,7 @@ final readonly class UpsertEarnings
             'fee_cents' => $earning->feeCents,
             'currency' => $earning->currency,
             'status' => $earning->status,
+            'refund_reason' => $earning->refundReason,
             'occurred_at' => $earning->occurredAt->toDateTimeString(),
             'shift' => $assignment->shift->value,
             'shift_date' => $assignment->date,

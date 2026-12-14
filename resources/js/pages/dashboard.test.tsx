@@ -8,7 +8,19 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', () => ({ Head: () => null, usePoll: vi.fn(), router: { get: vi.fn() } }));
 
-const chargebacks: ChargebackPage = { lines: [], search: '', page: 1, pageCount: 1, total: 0 };
+const chargebacks: ChargebackPage = {
+    lines: [],
+    summary: {
+        total: 0,
+        deducted: { count: 0, grossCents: 0, netCents: 0 },
+        outsidePeriod: { count: 0, grossCents: 0, netCents: 0 },
+        saleNotFound: { count: 0, grossCents: 0, netCents: 0 },
+    },
+    search: '',
+    page: 1,
+    pageCount: 1,
+    total: 0,
+};
 
 const shiftReport = report([], {
     shifts: [shift(1, totals(5000, 9000)), shift(2, totals(7000, 8000)), shift(3, totals(1000))],

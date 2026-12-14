@@ -75,6 +75,7 @@ final class FansApiMapper
             currency: $transaction->string('currency'),
             occurredAt: $transaction->time('createdAt'),
             status: $transaction->optionalString('status'),
+            refundReason: $transaction->optionalString('refundReason'),
         );
     }
 

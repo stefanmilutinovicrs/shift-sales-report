@@ -64,6 +64,20 @@ it('reads a sale into exact cents and UTC time', function () {
         ->and($earning->occurredAt->toIso8601ZuluString())->toBe('2026-12-10T07:00:00Z');
 });
 
+it('keeps the status and the reason a sale was reversed', function () {
+    Http::fake(['*' => Http::response(FansApiFake::transactions([
+        FansApiFake::transaction('reversed', '2026-12-10', ['status' => 'undo', 'refundReason' => 'agent']),
+        FansApiFake::transaction('pending', '2026-12-10', ['status' => 'loading']),
+    ]))]);
+
+    [$reversed, $pending] = fetchEarnings();
+
+    expect($reversed->status)->toBe('undo')
+        ->and($reversed->refundReason)->toBe('agent')
+        ->and($pending->status)->toBe('loading')
+        ->and($pending->refundReason)->toBeNull();
+});
+
 it('understands every documented sale type', function (string $apiType, EarningType $type) {
     Http::fake(['*' => Http::response(FansApiFake::transactions([
         FansApiFake::transaction('tx', '2026-12-10', ['type' => $apiType]),

@@ -1,4 +1,4 @@
-import { formatCents, formatDay, formatDeduction, formatSales, formatTime, formatUsage } from '@/lib/format';
+import { formatCents, formatChargebackSummary, formatDay, formatDeduction, formatSales, formatTime, formatUsage } from '@/lib/format';
 import { describe, expect, it } from 'vitest';
 
 describe('format', () => {
@@ -24,5 +24,18 @@ describe('format', () => {
         expect(formatSales(1)).toBe('1 sale');
         expect(formatSales(18242)).toBe('18,242 sales');
         expect(formatUsage({ requests: 41, credits: 1 })).toBe('41 API requests, 1 credit');
+    });
+
+    it('sums up chargebacks in plain English, singular or plural', () => {
+        const summary = {
+            total: 3,
+            deducted: { count: 1, grossCents: 1000, netCents: 800 },
+            outsidePeriod: { count: 1, grossCents: 500, netCents: 400 },
+            saleNotFound: { count: 1, grossCents: 300, netCents: 240 },
+        };
+
+        expect(formatChargebackSummary(summary, 'net')).toBe(
+            '3 chargebacks in this period. 1 deducted ($8.00). 1 belongs to a sale made before the period and is not deducted ($4.00). 1 has no matching sale and is not deducted ($2.40).',
+        );
     });
 });

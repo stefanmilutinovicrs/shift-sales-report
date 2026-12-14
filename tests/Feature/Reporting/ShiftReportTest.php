@@ -188,3 +188,59 @@ it('shows connected creators and disconnected ones with sales', function () {
 
     expect(array_column(shiftReport()->creators, 'name'))->toBe(['Connected', 'Left']);
 });
+
+it('deducts a reversed sale once before its chargeback arrives', function () {
+    $anna = creator();
+    sale($anna, FIRST_SHIFT, 1000);
+    sale($anna, FIRST_SHIFT, 400, ['status' => 'undo']);
+
+    $totals = shiftReport()->totals;
+
+    expect($totals->gross->salesCents)->toBe(1400)
+        ->and($totals->gross->chargebacksCents)->toBe(400)
+        ->and($totals->gross->totalCents)->toBe(1000)
+        ->and($totals->salesCount)->toBe(2);
+});
+
+it('deducts a reversed sale once when its chargeback has arrived too', function () {
+    $anna = creator();
+    sale($anna, FIRST_SHIFT, 1000);
+    ChargebackFactory::new()->forSale(sale($anna, FIRST_SHIFT, 400, ['status' => 'undo']))->createOne();
+
+    expect(shiftReport()->totals->gross->chargebacksCents)->toBe(400);
+});
+
+it('deducts a completed sale once its chargeback arrives', function () {
+    $anna = creator();
+    sale($anna, FIRST_SHIFT, 1000);
+    $sale = sale($anna, FIRST_SHIFT, 400, ['status' => 'done']);
+
+    expect(shiftReport()->totals->gross->totalCents)->toBe(1400);
+
+    ChargebackFactory::new()->forSale($sale)->createOne();
+
+    expect(shiftReport()->totals->gross->totalCents)->toBe(1000);
+});
+
+it('counts a sale whose payout is pending', function () {
+    sale(creator(), FIRST_SHIFT, 1000, ['status' => 'loading']);
+
+    $totals = shiftReport()->totals;
+
+    expect($totals->gross->totalCents)->toBe(1000)
+        ->and($totals->gross->chargebacksCents)->toBe(0);
+});
+
+it('takes the same sales off gross and net', function () {
+    $anna = creator();
+    sale($anna, FIRST_SHIFT, 1000);
+    sale($anna, SECOND_SHIFT, 500, ['status' => 'undo', 'net_cents' => 410]);
+    ChargebackFactory::new()->forSale(sale($anna, THIRD_SHIFT, 300, ['net_cents' => 230]))->createOne();
+
+    $totals = shiftReport()->totals;
+
+    expect($totals->gross->chargebacksCents)->toBe(800)
+        ->and($totals->net->chargebacksCents)->toBe(640)
+        ->and($totals->gross->totalCents)->toBe(1000)
+        ->and($totals->net->totalCents)->toBe(800);
+});

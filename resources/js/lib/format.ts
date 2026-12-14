@@ -1,4 +1,4 @@
-import type { ApiUsage } from '@/types/report';
+import type { ApiUsage, ChargebackSummary, Measure } from '@/types/report';
 
 const TIMEZONE = 'America/New_York';
 
@@ -22,3 +22,25 @@ const pluralize = (value: number, noun: string) => `${count.format(value)} ${nou
 export const formatSales = (sales: number) => pluralize(sales, 'sale');
 export const formatUsage = ({ requests, credits }: ApiUsage) =>
     `${pluralize(requests, 'API request')}, ${pluralize(credits, 'credit')}`;
+
+export function formatChargebackSummary({ total, deducted, outsidePeriod, saleNotFound }: ChargebackSummary, measure: Measure) {
+    const amount = (part: ChargebackSummary['deducted']) => formatCents(measure === 'net' ? part.netCents : part.grossCents);
+    const sentences = [`${pluralize(total, 'chargeback')} in this period.`];
+
+    if (deducted.count > 0) {
+        sentences.push(`${count.format(deducted.count)} deducted (${amount(deducted)}).`);
+    }
+
+    if (outsidePeriod.count > 0) {
+        const [verb, be] = outsidePeriod.count === 1 ? ['belongs to a sale', 'is'] : ['belong to sales', 'are'];
+        sentences.push(`${count.format(outsidePeriod.count)} ${verb} made before the period and ${be} not deducted (${amount(outsidePeriod)}).`);
+    }
+
+    if (saleNotFound.count > 0) {
+        const verb = saleNotFound.count === 1 ? 'has' : 'have';
+        const be = saleNotFound.count === 1 ? 'is' : 'are';
+        sentences.push(`${count.format(saleNotFound.count)} ${verb} no matching sale and ${be} not deducted (${amount(saleNotFound)}).`);
+    }
+
+    return sentences.join(' ');
+}

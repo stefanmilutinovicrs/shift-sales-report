@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domain\Earnings\Enums\Shift;
 use App\Domain\Earnings\Models\Creator;
 use App\Domain\Earnings\Models\Earning;
+use App\Domain\Reporting\BuildShiftReport;
+use App\Domain\Reporting\Data\ReportPeriod;
 use App\Domain\Sync\Actions\SyncCreatorEarnings;
 use App\Domain\Sync\Enums\SyncRunStatus;
 use App\Domain\Sync\Models\SyncRun;
@@ -255,4 +257,21 @@ it('saves no details for a run that succeeds', function () {
     syncEarnings($this->creator);
 
     expect(SyncRun::sole()->error_details)->toBeNull();
+});
+
+it('deducts a sale once when the next sync reports it reversed', function () {
+    Http::fakeSequence()
+        ->push(FansApiFake::transactions([FansApiFake::transaction('tx', '2026-12-10 14:30:00', ['status' => 'done'])]))
+        ->push(FansApiFake::transactions([FansApiFake::transaction('tx', '2026-12-10 14:30:00', ['status' => 'undo', 'refundReason' => 'ethoca_alert'])]));
+
+    syncEarnings($this->creator);
+    $this->travelTo('2026-12-10 15:15:00');
+    syncEarnings($this->creator);
+
+    $totals = app(BuildShiftReport::class)->handle(ReportPeriod::lastDays(30))->totals;
+
+    expect(Earning::sole())->status->toBe('undo')->refund_reason->toBe('ethoca_alert')
+        ->and($totals->gross->salesCents)->toBe(1999)
+        ->and($totals->gross->chargebacksCents)->toBe(1999)
+        ->and($totals->gross->totalCents)->toBe(0);
 });

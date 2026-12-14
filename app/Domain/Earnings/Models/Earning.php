@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Earning extends Model
 {
+    public const string REVERSED_STATUS = 'undo';
+
     protected $fillable = [
         'creator_id',
         'external_id',
@@ -21,6 +23,7 @@ class Earning extends Model
         'fee_cents',
         'currency',
         'status',
+        'refund_reason',
         'occurred_at',
         'shift',
         'shift_date',

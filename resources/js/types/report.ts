@@ -41,15 +41,32 @@ export interface CreatorSales {
 
 export interface ChargebackLine {
     id: number;
+    source: 'chargeback' | 'status';
+    sourceLabel: string;
     creator: string;
     type: string;
     shift: string;
     grossCents: number;
     netCents: number;
     status: string | null;
+    refundReason: string | null;
     saleOccurredAt: string;
-    chargedBackAt: string;
+    chargedBackAt: string | null;
     outcome: string;
+    deducted: boolean;
+}
+
+export interface ChargebackTotal {
+    count: number;
+    grossCents: number;
+    netCents: number;
+}
+
+export interface ChargebackSummary {
+    total: number;
+    deducted: ChargebackTotal;
+    outsidePeriod: ChargebackTotal;
+    saleNotFound: ChargebackTotal;
 }
 
 export interface ShiftReport {
@@ -62,6 +79,7 @@ export interface ShiftReport {
 
 export interface ChargebackPage {
     lines: ChargebackLine[];
+    summary: ChargebackSummary;
     search: string;
     page: number;
     pageCount: number;

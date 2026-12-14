@@ -21,6 +21,7 @@ final readonly class EarningData
         public string $currency,
         CarbonImmutable $occurredAt,
         public ?string $status = null,
+        public ?string $refundReason = null,
     ) {
         $this->occurredAt = $occurredAt->utc();
     }

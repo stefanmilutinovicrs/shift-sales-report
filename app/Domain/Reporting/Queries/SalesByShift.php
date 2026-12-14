@@ -17,6 +17,8 @@ use stdClass;
 
 final readonly class SalesByShift
 {
+    private const string REVERSED = 'charged_back_sales.earning_id is not null or earnings.status = ?';
+
     public function __construct(private ChargedBackSales $chargedBackSales) {}
 
     public function get(ReportPeriod $period): SalesGroups
@@ -29,8 +31,8 @@ final readonly class SalesByShift
             ->selectRaw('count(*) as sales_count')
             ->selectRaw('sum(earnings.gross_cents)::bigint as gross_cents')
             ->selectRaw('sum(earnings.net_cents)::bigint as net_cents')
-            ->selectRaw('coalesce(sum(earnings.gross_cents) filter (where charged_back_sales.earning_id is not null), 0)::bigint as chargeback_gross_cents')
-            ->selectRaw('coalesce(sum(earnings.net_cents) filter (where charged_back_sales.earning_id is not null), 0)::bigint as chargeback_net_cents')
+            ->selectRaw('coalesce(sum(earnings.gross_cents) filter (where '.self::REVERSED.'), 0)::bigint as chargeback_gross_cents', [Earning::REVERSED_STATUS])
+            ->selectRaw('coalesce(sum(earnings.net_cents) filter (where '.self::REVERSED.'), 0)::bigint as chargeback_net_cents', [Earning::REVERSED_STATUS])
             ->toBase()
             ->get()
             ->map(fn (stdClass $row): SalesGroup => $this->group(new Fluent((array) $row)));
